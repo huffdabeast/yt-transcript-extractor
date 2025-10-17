@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Transcript Extractor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>YouTube Transcript Extractor</h1>
+            <p>Extract transcripts from YouTube videos using yt-dlp</p>
+        </header>
+
+        <main>
+            <!-- Mode Selection -->
+            <div class="mode-selection">
+                <div class="mode-toggle">
+                    <button type="button" id="singleModeBtn" class="mode-btn active">Single Video</button>
+                    <button type="button" id="batchModeBtn" class="mode-btn">Batch Processing</button>
+                </div>
+            </div>
+
+            <div class="input-section">
+                <!-- Single Video Mode -->
+                <div id="singleModeSection">
+                    <form id="urlForm">
+                        <div class="input-group">
+                            <label for="youtubeUrl">YouTube URL:</label>
+                            <input
+                                type="url"
+                                id="youtubeUrl"
+                                name="youtubeUrl"
+                                placeholder="https://www.youtube.com/watch?v=..."
+                                required
+                            >
+                        </div>
+                        <button type="submit" class="extract-btn">Extract Transcript</button>
+                    </form>
+                </div>
+
+                <!-- Batch Processing Mode -->
+                <div id="batchModeSection" style="display: none;">
+                    <form id="batchForm">
+                        <div class="input-group">
+                            <label for="batchUrls">YouTube URLs (one per line):</label>
+                            <textarea
+                                id="batchUrls"
+                                name="batchUrls"
+                                placeholder="https://www.youtube.com/watch?v=...
+https://www.youtube.com/watch?v=...
+https://www.youtube.com/watch?v=..."
+                                rows="8"
+                                required
+                            ></textarea>
+                        </div>
+                        <button type="submit" class="extract-btn">Process Batch</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="loading-section" id="loadingSection" style="display: none;">
+                <div class="spinner"></div>
+                <p>Extracting transcript...</p>
+            </div>
+
+            <div class="error-section" id="errorSection" style="display: none;">
+                <div class="error-message" id="errorMessage"></div>
+            </div>
+
+            <div class="result-section" id="resultSection" style="display: none;">
+                <div class="video-info">
+                    <div class="video-thumbnail-container">
+                        <img id="videoThumbnail" src="" alt="Video Thumbnail" style="display: none;">
+                    </div>
+                    <div class="video-details">
+                        <h2 id="videoTitle">Video Title</h2>
+                        <div class="video-meta">
+                            <span class="duration" id="videoDuration">Duration: --:--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="transcript-container">
+                    <div class="transcript-header">
+                        <h3>Transcript</h3>
+                        <div class="header-buttons">
+                            <button id="analyzeBusiness" class="analyze-btn">🤖 Analyze Business Content</button>
+                            <button id="copyTranscript" class="copy-btn">Copy Transcript</button>
+                        </div>
+                    </div>
+                    <div class="transcript-content">
+                        <pre id="transcriptText">Transcript will appear here...</pre>
+                    </div>
+                </div>
+
+                <div class="ai-analysis-section" id="aiAnalysisSection" style="display: none;">
+                    <div class="ai-loading" id="aiLoadingSection" style="display: none;">
+                        <div class="spinner"></div>
+                        <p>AI Business Expert is analyzing content...</p>
+                    </div>
+
+                    <div class="ai-error" id="aiErrorSection" style="display: none;">
+                        <div class="error-message" id="aiErrorMessage"></div>
+                    </div>
+
+                    <div class="ai-result" id="aiResultSection" style="display: none;">
+                        <div class="ai-header">
+                            <h3>💼 Business Analysis Report</h3>
+                            <div class="ai-meta">
+                                <span id="aiModel">Model: Llama 3.1</span>
+                                <span id="aiTokens">Tokens: --</span>
+                            </div>
+                        </div>
+                        <div class="ai-content">
+                            <div id="businessAnalysis">Business analysis will appear here...</div>
+                        </div>
+                        <div class="ai-actions">
+                            <button id="copyAnalysis" class="copy-btn">📋 Copy Analysis</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Batch Processing Progress -->
+                <div class="batch-progress-section" id="batchProgressSection" style="display: none;">
+                    <div class="batch-progress-header">
+                        <h3>🔄 Batch Processing Progress</h3>
+                        <div class="batch-stats">
+                            <span id="processedCount">0</span> / <span id="totalCount">0</span> videos processed
+                        </div>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <div class="batch-status" id="batchStatus">Initializing batch processing...</div>
+                </div>
+
+                <!-- Batch Results Section -->
+                <div class="batch-results-section" id="batchResultsSection" style="display: none;">
+                    <div class="batch-results-header">
+                        <h3>📊 Batch Processing Results</h3>
+                        <div class="batch-actions">
+                            <button id="exportToSheets" class="export-btn">📈 Export to Google Sheets</button>
+                            <button id="copyBatchResults" class="copy-btn">📋 Copy Results</button>
+                        </div>
+                    </div>
+
+                    <div class="batch-summary">
+                        <div class="summary-stats">
+                            <div class="stat-item">
+                                <span class="stat-label">Total Videos:</span>
+                                <span class="stat-value" id="totalVideos">0</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Successful:</span>
+                                <span class="stat-value success" id="successfulVideos">0</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Failed:</span>
+                                <span class="stat-value error" id="failedVideos">0</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Total Time:</span>
+                                <span class="stat-value" id="totalTime">0.0s</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="batch-results-list" id="batchResultsList">
+                        <!-- Individual results will be populated here -->
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <p>Built with Flask and yt-dlp</p>
+        </footer>
+    </div>
+
+    <script>
+        // Mode switching functionality
+        document.getElementById('singleModeBtn').addEventListener('click', function() {
+            document.getElementById('singleModeBtn').classList.add('active');
+            document.getElementById('batchModeBtn').classList.remove('active');
+            document.getElementById('singleModeSection').style.display = 'block';
+            document.getElementById('batchModeSection').style.display = 'none';
+
+            // Hide batch-specific sections
+            document.getElementById('batchProgressSection').style.display = 'none';
+            document.getElementById('batchResultsSection').style.display = 'none';
+        });
+
+        document.getElementById('batchModeBtn').addEventListener('click', function() {
+            document.getElementById('batchModeBtn').classList.add('active');
+            document.getElementById('singleModeBtn').classList.remove('active');
+            document.getElementById('batchModeSection').style.display = 'block';
+            document.getElementById('singleModeSection').style.display = 'none';
+
+            // Hide single video sections
+            document.getElementById('loadingSection').style.display = 'none';
+            document.getElementById('errorSection').style.display = 'none';
+            document.getElementById('resultSection').style.display = 'none';
+        });
+
+        document.getElementById('urlForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const url = document.getElementById('youtubeUrl').value;
+            const loadingSection = document.getElementById('loadingSection');
+            const errorSection = document.getElementById('errorSection');
+            const resultSection = document.getElementById('resultSection');
+
+            // Hide all sections
+            loadingSection.style.display = 'none';
+            errorSection.style.display = 'none';
+            resultSection.style.display = 'none';
+
+            // Show loading
+            loadingSection.style.display = 'block';
+
+            try {
+                const response = await fetch('/extract', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ url: url })
+                });
+
+                const data = await response.json();
+
+                // Hide loading
+                loadingSection.style.display = 'none';
+
+                if (data.error) {
+                    // Show error
+                    document.getElementById('errorMessage').textContent = data.error;
+                    errorSection.style.display = 'block';
+                } else {
+                    // Show result
+                    document.getElementById('videoTitle').textContent = data.title || 'Unknown Title';
+
+                    // Format duration
+                    if (data.duration) {
+                        const minutes = Math.floor(data.duration / 60);
+                        const seconds = data.duration % 60;
+                        document.getElementById('videoDuration').textContent = `Duration: ${minutes}:${seconds.toString().padStart(2, '0')}`;
+                    }
+
+                    // Display thumbnail if available
+                    const thumbnailImg = document.getElementById('videoThumbnail');
+                    if (data.thumbnail) {
+                        thumbnailImg.src = data.thumbnail;
+                        thumbnailImg.style.display = 'block';
+                    } else {
+                        thumbnailImg.style.display = 'none';
+                    }
+
+                    document.getElementById('transcriptText').textContent = data.transcript || 'No transcript available';
+                    resultSection.style.display = 'block';
+                }
+            } catch (error) {
+                // Hide loading
+                loadingSection.style.display = 'none';
+
+                // Show error
+                document.getElementById('errorMessage').textContent = 'Network error. Please try again.';
+                errorSection.style.display = 'block';
+            }
+        });
+
+        document.getElementById('copyTranscript').addEventListener('click', function() {
+            const transcriptText = document.getElementById('transcriptText').textContent;
+
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(transcriptText).then(function() {
+                    // Show success feedback
+                    const copyBtn = document.getElementById('copyTranscript');
+                    const originalText = copyBtn.textContent;
+                    copyBtn.textContent = 'Copied!';
+                    copyBtn.classList.add('success');
+
+                    setTimeout(() => {
+                        copyBtn.textContent = originalText;
+                        copyBtn.classList.remove('success');
+                    }, 2000);
+                }).catch(function(err) {
+                    console.error('Failed to copy: ', err);
+                    fallbackCopyTextToClipboard(transcriptText);
+                });
+            } else {
+                fallbackCopyTextToClipboard(transcriptText);
+            }
+        });
+
+        function fallbackCopyTextToClipboard(text) {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+
+            try {
+                document.execCommand('copy');
+                // Show success feedback
+                const copyBtn = document.getElementById('copyTranscript');
+                const originalText = copyBtn.textContent;
+                copyBtn.textContent = 'Copied!';
+                copyBtn.classList.add('success');
+
+                setTimeout(() => {
+                    copyBtn.textContent = originalText;
+                    copyBtn.classList.remove('success');
+                }, 2000);
+            } catch (err) {
+                console.error('Fallback: Could not copy text: ', err);
+            }
+
+            document.body.removeChild(textArea);
+        }
+
+        // AI Business Analysis functionality
+        document.getElementById('analyzeBusiness').addEventListener('click', async function() {
+            const transcript = document.getElementById('transcriptText').textContent;
+            const title = document.getElementById('videoTitle').textContent;
+            const durationText = document.getElementById('videoDuration').textContent;
+            const durationMatch = durationText.match(/Duration: (\d+):(\d+)/);
+            const duration = durationMatch ? (parseInt(durationMatch[1]) * 60 + parseInt(durationMatch[2])) : 0;
+
+            const aiLoadingSection = document.getElementById('aiLoadingSection');
+            const aiErrorSection = document.getElementById('aiErrorSection');
+            const aiResultSection = document.getElementById('aiResultSection');
+            const aiAnalysisSection = document.getElementById('aiAnalysisSection');
+
+            // Hide all AI sections
+            aiLoadingSection.style.display = 'none';
+            aiErrorSection.style.display = 'none';
+            aiResultSection.style.display = 'none';
+
+            // Show loading
+            aiLoadingSection.style.display = 'block';
+            aiAnalysisSection.style.display = 'block';
+
+            try {
+                const response = await fetch('/analyze', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        transcript: transcript,
+                        title: title,
+                        duration: duration
+                    })
+                });
+
+                const data = await response.json();
+
+                // Hide loading
+                aiLoadingSection.style.display = 'none';
+
+                if (data.error) {
+                    // Show error
+                    document.getElementById('aiErrorMessage').textContent = data.error;
+                    aiErrorSection.style.display = 'block';
+                } else {
+                    // Show result
+                    document.getElementById('businessAnalysis').textContent = data.analysis || 'No analysis available';
+                    document.getElementById('aiModel').textContent = `Model: ${data.model_used || 'Unknown'}`;
+                    document.getElementById('aiTokens').textContent = `Tokens: ${data.tokens_used || 0}`;
+                    aiResultSection.style.display = 'block';
+                }
+            } catch (error) {
+                // Hide loading
+                aiLoadingSection.style.display = 'none';
+
+                // Show error
+                document.getElementById('aiErrorMessage').textContent = 'Network error during analysis. Please try again.';
+                aiErrorSection.style.display = 'block';
+            }
+        });
+
+        // Copy AI analysis functionality
+        document.getElementById('copyAnalysis').addEventListener('click', function() {
+            const analysisText = document.getElementById('businessAnalysis').textContent;
+
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(analysisText).then(function() {
+                    // Show success feedback
+                    const copyBtn = document.getElementById('copyAnalysis');
+                    const originalText = copyBtn.textContent;
+                    copyBtn.textContent = '✅ Copied!';
+                    copyBtn.classList.add('success');
+
+                    setTimeout(() => {
+                        copyBtn.textContent = originalText;
+                        copyBtn.classList.remove('success');
+                    }, 2000);
+                }).catch(function(err) {
+                    console.error('Failed to copy: ', err);
+                    fallbackCopyTextToClipboard(analysisText);
+                });
+            } else {
+                fallbackCopyTextToClipboard(analysisText);
+            }
+        });
+
+        // Batch processing functionality
+        document.getElementById('batchForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const urlsText = document.getElementById('batchUrls').value;
+            const urls = urlsText.split('\n').map(url => url.trim()).filter(url => url);
+
+            if (urls.length === 0) {
+                alert('Please enter at least one YouTube URL');
+                return;
+            }
+
+            // Hide all sections
+            document.getElementById('batchProgressSection').style.display = 'none';
+            document.getElementById('batchResultsSection').style.display = 'none';
+
+            // Show progress
+            document.getElementById('batchProgressSection').style.display = 'block';
+            document.getElementById('totalCount').textContent = urls.length;
+            document.getElementById('processedCount').textContent = '0';
+            document.getElementById('progressFill').style.width = '0%';
+            document.getElementById('batchStatus').textContent = 'Starting batch processing...';
+
+            try {
+                const response = await fetch('/batch', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ urls: urls })
+                });
+
+                const batchData = await response.json();
+
+                if (batchData.error) {
+                    document.getElementById('batchStatus').textContent = `Error: ${batchData.error}`;
+                    return;
+                }
+
+                // Update progress to 100%
+                document.getElementById('processedCount').textContent = urls.length;
+                document.getElementById('progressFill').style.width = '100%';
+                document.getElementById('batchStatus').textContent = 'Batch processing completed!';
+
+                // Show results after a short delay
+                setTimeout(() => {
+                    displayBatchResults(batchData);
+                }, 1000);
+
+            } catch (error) {
+                document.getElementById('batchStatus').textContent = 'Network error. Please try again.';
+            }
+        });
+
+        function displayBatchResults(batchData) {
+            const results = batchData.results;
+
+            // Update summary stats
+            document.getElementById('totalVideos').textContent = batchData.total_videos;
+            document.getElementById('successfulVideos').textContent = batchData.successful_videos;
+            document.getElementById('failedVideos').textContent = batchData.failed_videos;
+            document.getElementById('totalTime').textContent = `${batchData.total_processing_time.toFixed(1)}s`;
+
+            // Clear previous results
+            const resultsList = document.getElementById('batchResultsList');
+            resultsList.innerHTML = '';
+
+            // Add individual results
+            results.forEach((result, index) => {
+                const resultItem = document.createElement('div');
+                resultItem.className = `batch-result-item ${result.success ? 'success' : 'error'}`;
+
+                if (result.success) {
+                    resultItem.innerHTML = `
+                        <div class="result-header">
+                            <h4>${result.title}</h4>
+                            <span class="processing-time">${result.processing_time.toFixed(1)}s</span>
+                        </div>
+                        <div class="result-details">
+                            <p><strong>Duration:</strong> ${Math.floor(result.duration / 60)}:${(result.duration % 60).toString().padStart(2, '0')}</p>
+                            <p><strong>Word Count:</strong> ${result.word_count}</p>
+                            <p><strong>AI Model:</strong> ${result.model_used}</p>
+                        </div>
+                        <div class="result-actions">
+                            <button onclick="viewAnalysis('${index}')" class="view-btn">View Analysis</button>
+                        </div>
+                        <div class="full-analysis" id="analysis-${index}" style="display: none;">
+                            <pre>${result.analysis}</pre>
+                        </div>
+                    `;
+                } else {
+                    resultItem.innerHTML = `
+                        <div class="result-header error">
+                            <h4>Failed to process</h4>
+                            <span class="processing-time">${result.processing_time.toFixed(1)}s</span>
+                        </div>
+                        <div class="result-details">
+                            <p><strong>URL:</strong> ${result.url}</p>
+                            <p><strong>Error:</strong> ${result.error}</p>
+                        </div>
+                    `;
+                }
+
+                resultsList.appendChild(resultItem);
+            });
+
+            // Store results for export
+            window.batchResults = results;
+
+            // Show results section
+            document.getElementById('batchResultsSection').style.display = 'block';
+        }
+
+        // View analysis toggle
+        window.viewAnalysis = function(index) {
+            const analysisDiv = document.getElementById(`analysis-${index}`);
+            const isVisible = analysisDiv.style.display !== 'none';
+
+            // Hide all analyses first
+            document.querySelectorAll('.full-analysis').forEach(div => {
+                div.style.display = 'none';
+            });
+
+            // Toggle the selected one
+            if (!isVisible) {
+                analysisDiv.style.display = 'block';
+            }
+        };
+
+        // Export to Google Sheets
+        document.getElementById('exportToSheets').addEventListener('click', async function() {
+            if (!window.batchResults) {
+                alert('No batch results to export');
+                return;
+            }
+
+            this.textContent = 'Exporting...';
+            this.disabled = true;
+
+            try {
+                const response = await fetch('/export-sheets', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ results: window.batchResults })
+                });
+
+                const exportData = await response.json();
+
+                if (exportData.error) {
+                    alert(`Export failed: ${exportData.error}`);
+                } else {
+                    alert(`✅ Successfully exported ${exportData.rows_exported} rows to Google Sheets!\n\nSheet: ${exportData.sheet_name}\nLink: ${exportData.url}`);
+                    window.open(exportData.url, '_blank');
+                }
+            } catch (error) {
+                alert('Export failed: Network error');
+            } finally {
+                this.textContent = '📈 Export to Google Sheets';
+                this.disabled = false;
+            }
+        });
+
+        // Copy batch results
+        document.getElementById('copyBatchResults').addEventListener('click', function() {
+            if (!window.batchResults) {
+                alert('No batch results to copy');
+                return;
+            }
+
+            let resultsText = `BATCH PROCESSING RESULTS\n`;
+            resultsText += `Total Videos: ${document.getElementById('totalVideos').textContent}\n`;
+            resultsText += `Successful: ${document.getElementById('successfulVideos').textContent}\n`;
+            resultsText += `Failed: ${document.getElementById('failedVideos').textContent}\n`;
+            resultsText += `Total Time: ${document.getElementById('totalTime').textContent}\n\n`;
+
+            window.batchResults.forEach((result, index) => {
+                resultsText += `=== VIDEO ${index + 1} ===\n`;
+                if (result.success) {
+                    resultsText += `Title: ${result.title}\n`;
+                    resultsText += `Duration: ${Math.floor(result.duration / 60)}:${(result.duration % 60).toString().padStart(2, '0')}\n`;
+                    resultsText += `Word Count: ${result.word_count}\n`;
+                    resultsText += `AI Model: ${result.model_used}\n`;
+                    resultsText += `Processing Time: ${result.processing_time.toFixed(1)}s\n\n`;
+                    resultsText += `Analysis Summary:\n${result.analysis.substring(0, 300)}...\n\n`;
+                } else {
+                    resultsText += `URL: ${result.url}\n`;
+                    resultsText += `Error: ${result.error}\n`;
+                    resultsText += `Processing Time: ${result.processing_time.toFixed(1)}s\n\n`;
+                }
+            });
+
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(resultsText).then(() => {
+                    showCopySuccess(this);
+                }).catch(() => {
+                    fallbackCopyTextToClipboard(resultsText);
+                    showCopySuccess(this);
+                });
+            } else {
+                fallbackCopyTextToClipboard(resultsText);
+                showCopySuccess(this);
+            }
+        });
+
+        function showCopySuccess(button) {
+            const originalText = button.textContent;
+            button.textContent = '✅ Copied!';
+            button.classList.add('success');
+
+            setTimeout(() => {
+                button.textContent = originalText;
+                button.classList.remove('success');
+            }, 2000);
+        }
+    </script>
+</body>
+</html>
